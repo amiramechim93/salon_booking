@@ -3,13 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../models/service.dart';
 import '../widgets/service_card.dart';
+import 'booking_confirmation_screen.dart';
 
 class BookingScreen extends StatefulWidget {
-  const BookingScreen({
-    super.key,
-    required this.services,
-    this.initialService,
-  });
+  const BookingScreen({super.key, required this.services, this.initialService});
 
   final List<Service> services;
   final Service? initialService;
@@ -24,6 +21,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   late Service? _selectedService = widget.initialService;
   String? _selectedTime;
+  String? _validationMessage;
 
   final List<String> _availableTimes = const [
     '9:00 AM',
@@ -42,26 +40,58 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   void _confirmBooking() {
-    if (_nameController.text.trim().isEmpty ||
-        _phoneController.text.trim().isEmpty ||
-        _selectedService == null ||
-        _selectedTime == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your details and select a service and time.'),
-        ),
-      );
+    final name = _nameController.text.trim();
+    final phoneNumber = _phoneController.text.trim();
+    final service = _selectedService;
+    final appointmentTime = _selectedTime;
+    if (name.isEmpty ||
+        phoneNumber.isEmpty ||
+        service == null ||
+        appointmentTime == null) {
+      setState(() {
+        _validationMessage =
+            'Please enter your details and select a service and time.';
+      });
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Booking confirmed for ${_nameController.text.trim()} — '
-          '${_selectedService!.name} at $_selectedTime.',
+    if (!_isValidPhoneNumber(phoneNumber)) {
+      setState(() {
+        _validationMessage = 'Please enter a phone number with 7 to 15 digits.';
+      });
+      return;
+    }
+
+    setState(() {
+      _validationMessage = null;
+    });
+    FocusScope.of(context).unfocus();
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => BookingConfirmationScreen(
+          customerName: name,
+          phoneNumber: phoneNumber,
+          service: service,
+          appointmentTime: appointmentTime,
         ),
       ),
     );
+  }
+
+  bool _isValidPhoneNumber(String phoneNumber) {
+    int digitCount = 0;
+    for (int index = 0; index < phoneNumber.length; index++) {
+      final character = phoneNumber[index];
+      if ('0123456789'.contains(character)) {
+        digitCount++;
+      } else if (character == '+' && index == 0) {
+        continue;
+      } else if (!' -()'.contains(character)) {
+        return false;
+      }
+    }
+    return digitCount >= 7 && digitCount <= 15;
   }
 
   @override
@@ -157,8 +187,11 @@ class _BookingScreenState extends State<BookingScreen> {
                     child: RadioListTile<String>(
                       title: Text(time),
                       value: time,
+                      // Retain the radio API taught in the course.
+                      // ignore: deprecated_member_use
                       groupValue: _selectedTime,
                       activeColor: const Color(0xFF785125),
+                      // ignore: deprecated_member_use
                       onChanged: (value) {
                         setState(() {
                           _selectedTime = value;
@@ -167,15 +200,20 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ),
                 const SizedBox(height: 16),
+                if (_validationMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      _validationMessage!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: _confirmBooking,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3B271E),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                    ),
                     child: const Text('Confirm Booking'),
                   ),
                 ),
