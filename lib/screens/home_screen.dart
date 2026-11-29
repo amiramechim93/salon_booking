@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/service.dart';
+import 'booking_screen.dart';
 import '../widgets/service_card.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -63,6 +64,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: () => _selectService(service),
                     ),
                   ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (context) => BookingScreen(
+                            services: _services,
+                            initialService: _selectedService,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Book an appointment'),
+                  ),
+                ),
               ],
             ),
           ),
